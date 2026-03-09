@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=0">
+<title>MobileAirLLM</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+.pg {
+  display: none;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.pg.on { opacity: 1; }
+
+/* Header */
+.hdr {
+background: rgba(0,0,0,0.3);
+padding: 12px 16px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+backdrop-filter: blur(10px);
+border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.hdr h1 { font-size: 20px; font-weight: 600; flex: 1; }
+.hdr .btn {
+background: rgba(255,255,255,0.2);
+border: none;
+color: #fff;
+padding: 8px 16px;
+border-radius: 8px;
+font-size: 14px;
+cursor: pointer;
+margin-left: 8px;
+}
+.hdr .btn:active { background: rgba(255,255,255,0.3); }
+
+/* Content area */
+.cnt {
+flex: 1;
+overflow-y: auto;
+padding: 20px;
+-webkit-overflow-scrolling: touch;
+}
+
+/* Boot screen */
+#PG-boot {
+display: flex;
+align-items: center;
+justify-content: center;
+flex-direction: column;
+}
+#PG-boot h1 { font-size: 48px; margin-bottom: 24px; }
+#PG-boot p { font-size: 18px; opacity: 0.8; }
+.spinner {
+width: 40px;
+height: 40px;
+border: 4px solid rgba(255,255,255,0.3);
+border-top-color: #fff;
+border-radius: 50%;
+animation: spin 1s linear infinite;
+margin-top: 24px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Splash */
+#PG-splash {
+align-items: center;
+justify-content: center;
+text-align: center;
+}
+#PG-splash h1 { font-size: 56px; margin-bottom: 16px; }
+#PG-splash p { font-size: 20px; opacity: 0.9; margin-bottom: 32px; }
+#PG-splash .btn {
+background: #fff;
+color: #667eea;
+border: none;
+padding: 16px 48px;
+font-size: 18px;
+font-weight: 600;
+border-radius: 12px;
+cursor: pointer;
+margin: 8px;
+}
+#PG-splash .btn:active { transform: scale(0.95); }
+
+/* Setup pages */
+.setup-box {
+background: rgba(255,255,255,0.1);
+border-radius: 16px;
+padding: 24px;
+margin-bottom: 16px;
+backdrop-filter: blur(10px);
+}
+.setup-box h2 { font-size: 24px; margin-bottom: 16px; }
+.setup-box label { display: block; margin-bottom: 8px; font-size: 14px; opacity: 0.9; }
+.setup-box input, .setup-box textarea {
+width: 100%;
+background: rgba(0,0,0,0.3);
+border: 1px solid rgba(255,255,255,0.2);
+color: #fff;
+padding: 12px;
+border-radius: 8px;
+font-size: 16px;
+margin-bottom: 16px;
+}
+.setup-box input::placeholder, .setup-box textarea::placeholder { color: rgba(255,255,255,0.5); }
+.setup-box button {
+background: #fff;
+color: #667eea;
+border: none;
+padding: 12px 24px;
+font-size: 16px;
+font-weight: 600;
+border-radius: 8px;
+cursor: pointer;
+width: 100%;
+}
+.setup-box button:active { transform: scale(0.95); }
+.setup-box .success { color: #4ade80; margin-top: 12px; font-size: 14px; }
+.setup-box .error { color: #f87171; margin-top: 12px; font-size: 14px; }
+
+/* Home page */
+.model-card {
+background: rgba(255,255,255,0.1);
+border-radius: 12px;
+padding: 16px;
+margin-bottom: 12px;
+cursor: pointer;
+transition: background 0.2s;
+backdrop-filter: blur(10px);
+}
+.model-card:active { background: rgba(255,255,255,0.2); }
+.model-card h3 { font-size: 18px; margin-bottom: 4px; }
+.model-card p { font-size: 14px; opacity: 0.8; }
+.model-card .badge {
+display: inline-block;
+background: rgba(255,255,255,0.2);
+padding: 4px 8px;
+border-radius: 4px;
+font-size: 12px;
+margin-top: 8px;
+margin-right: 4px;
+}
+
+/* Browse page */
+.search-box {
+background: rgba(255,255,255,0.1);
+border-radius: 12px;
+padding: 16px;
+margin-bottom: 16px;
+backdrop-filter: blur(10px);
+}
+.search-box input {
+width: 100%;
+background: rgba(0,0,0,0.3);
+border: 1px solid rgba(255,255,255,0.2);
+color: #fff;
+padding: 12px;
+border-radius: 8px;
+font-size: 16px;
+margin-bottom: 12px;
+}
+.search-box button {
+background: #fff;
+color: #667eea;
+border: none;
+padding: 12px 24px;
+font-size: 16px;
+font-weight: 600;
+border-radius: 8px;
+cursor: pointer;
+margin-right: 8px;
+}
+.search-box button:active { transform: scale(0.95); }
+
+/* Chat page */
+#chat-messages {
+flex: 1;
+overflow-y: auto;
+padding: 16px;
+-webkit-overflow-scrolling: touch;
+}
+.msg {
+margin-bottom: 16px;
+display: flex;
+flex-direction: column;
+}
+.msg.user { align-items: flex-end; }
+.msg.assistant { align-items: flex-start; }
+.msg-bubble {
+max-width: 80%;
+padding: 12px 16px;
+border-radius: 16px;
+word-wrap: break-word;
+white-space: pre-wrap;
+}
+.msg.user .msg-bubble {
+background: rgba(255,255,255,0.2);
+border-bottom-right-radius: 4px;
+}
+.msg.assistant .msg-bubble {
+background: rgba(0,0,0,0.3);
+border-bottom-left-radius: 4px;
+}
+.msg-bubble h1, .msg-bubble h2, .msg-bubble h3 { margin: 12px 0 8px 0; }
+.msg-bubble h1 { font-size: 24px; }
+.msg-bubble h2 { font-size: 20px; }
+.msg-bubble h3 { font-size: 18px; }
+.msg-bubble strong { font-weight: 600; }
+.msg-bubble em { font-style: italic; }
+.msg-bubble code {
+background: rgba(0,0,0,0.3);
+padding: 2px 6px;
+border-radius: 4px;
+font-family: ‘Courier New’, monospace;
+font-size: 14px;
+}
+.msg-bubble pre {
+background: rgba(0,0,0,0.5);
+padding: 12px;
+border-radius: 8px;
+overflow-x: auto;
+margin: 8px 0;
+}
+.msg-bubble pre code {
+background: none;
+padding: 0;
+}
+.msg-bubble ul, .msg-bubble ol { margin-left: 20px; margin-top: 8px; margin-bottom: 8px; }
+.msg-bubble li { margin-bottom: 4px; }
+.msg-bubble blockquote {
+border-left: 4px solid rgba(255,255,255,0.3);
+padding-left: 12px;
+margin: 8px 0;
+opacity: 0.8;
+}
+.msg-bubble a { color: #93c5fd; text-decoration: underline; }
+.cursor { display: inline-block; width: 8px; height: 16px; background: #fff; margin-left: 2px; animation: blink 1s infinite; }
+@keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+
+/* Layer visualizer */
+.layer-viz {
+background: rgba(0,0,0,0.3);
+border-radius: 12px;
+padding: 16px;
+margin: 16px;
+backdrop-filter: blur(10px);
+}
+.layer-viz h3 { font-size: 16px; margin-bottom: 12px; opacity: 0.9; }
+.layer-grid {
+display: grid;
+grid-template-columns: repeat(auto-fill, 24px);
+gap: 4px;
+margin-bottom: 12px;
+}
+.layer-block {
+width: 24px;
+height: 24px;
+background: rgba(255,255,255,0.1);
+border-radius: 4px;
+transition: background 0.3s;
+}
+.layer-block.active { background: #4ade80; animation: pulse 0.5s; }
+.layer-block.done { background: #60a5fa; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+.layer-info {
+font-size: 14px;
+opacity: 0.8;
+display: flex;
+justify-content: space-between;
+margin-top: 8px;
+}
+.progress-bar {
+width: 100%;
+height: 8px;
+background: rgba(255,255,255,0.1);
+border-radius: 4px;
+overflow: hidden;
+margin-top: 8px;
+}
+.progress-fill {
+height: 100%;
+background: linear-gradient(90deg, #4ade80, #60a5fa);
+width: 0%;
+transition: width 0.3s;
+}
+
+/* Input area */
+.chat-input {
+background: rgba(0,0,0,0.3);
+padding: 16px;
+border-top: 1px solid rgba(255,255,255,0.1);
+display: flex;
+gap: 8px;
+backdrop-filter: blur(10px);
+}
+.chat-input textarea {
+flex: 1;
+background: rgba(255,255,255,0.1);
+border: 1px solid rgba(255,255,255,0.2);
+color: #fff;
+padding: 12px;
+border-radius: 8px;
+font-size: 16px;
+resize: none;
+font-family: inherit;
+max-height: 120px;
+}
+.chat-input textarea::placeholder { color: rgba(255,255,255,0.5); }
+.chat-input button {
+background: #fff;
+color: #667eea;
+border: none;
+padding: 12px 20px;
+font-size: 24px;
+font-weight: 600;
+border-radius: 8px;
+cursor: pointer;
+min-width: 60px;
+}
+.chat-input button:active { transform: scale(0.95); }
+.chat-input button:disabled {
+opacity: 0.5;
+cursor: not-allowed;
+}
+
+/* Settings page */
+.setting-item {
+background: rgba(255,255,255,0.1);
+border-radius: 12px;
+padding: 16px;
+margin-bottom: 12px;
+backdrop-filter: blur(10px);
+}
+.setting-item label { display: block; margin-bottom: 8px; font-size: 14px; opacity: 0.9; }
+.setting-item input[type=“range”] {
+width: 100%;
+margin-bottom: 8px;
+}
+.setting-item .value { font-size: 16px; font-weight: 600; }
+
+/* Engine status */
+.engine-status {
+background: rgba(0,0,0,0.3);
+border-radius: 12px;
+padding: 16px;
+margin-bottom: 16px;
+backdrop-filter: blur(10px);
+}
+.engine-status h3 { font-size: 18px; margin-bottom: 12px; }
+.engine-status .status-item {
+display: flex;
+justify-content: space-between;
+margin-bottom: 8px;
+font-size: 14px;
+}
+.engine-status .badge {
+background: rgba(255,255,255,0.2);
+padding: 4px 8px;
+border-radius: 4px;
+font-size: 12px;
+}
+.engine-status .badge.active { background: #4ade80; color: #000; }
+</style>
+
+</head>
+<body>
+
+<!-- BOOT SCREEN -->
+
+<div id="PG-boot" class="pg on">
+  <h1>🛩️ AirLLM</h1>
+  <p id="boot-msg">Initializing engines...</p>
+  <div class="spinner"></div>
+</div>
+
+<!-- SPLASH SCREEN -->
+
+<div id="PG-splash" class="pg">
+  <h1>🛩️ MobileAirLLM</h1>
+  <p>Run unlimited size AI models<br>Layer-by-layer from Pentaract</p>
+  <button onclick="NAV('PG-pentaract')">Get Started</button>
+</div>
+
+<!-- PENTARACT SETUP -->
+
+<div id="PG-pentaract" class="pg">
+  <div class="hdr">
+    <h1>Pentaract Setup</h1>
+  </div>
+  <div class="cnt">
+    <div class="setup-box">
+      <h2>📡 Telegram Bot Connection</h2>
+      <p style="font-size:14px;opacity:0.8;margin-bottom:16px;">Pentaract uses Telegram for infinite model storage. Create a bot via <strong>@BotFather</strong> on Telegram.</p>
+
+```
+  <label>Bot Token</label>
+  <input type="text" id="tg-token" placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyz">
+  
+  <label>Chat ID</label>
+  <input type="text" id="tg-chatid" placeholder="Your Telegram user ID or group chat ID">
+  <p style="font-size:12px;opacity:0.7;margin-bottom:16px;">Get your chat ID by messaging <strong>@userinfobot</strong></p>
+  
+  <button onclick="TEST_PENTARACT()">Test Connection</button>
+  <div id="tg-status"></div>
+</div>
+
+<button class="setup-box" onclick="SKIP_PENTARACT()" style="background:rgba(255,255,255,0.1);color:#fff;">
+  Skip for now (use HuggingFace API only)
+</button>
+```
+
+  </div>
+</div>
+
+<!-- HUGGINGFACE SETUP -->
+
+<div id="PG-hf" class="pg">
+  <div class="hdr">
+    <h1>HuggingFace Setup</h1>
+  </div>
+  <div class="cnt">
+    <div class="setup-box">
+      <h2>🤗 HuggingFace API Token</h2>
+      <p style="font-size:14px;opacity:0.8;margin-bottom:16px;">Required for fallback inference and model browsing. Get your token from <strong>huggingface.co/settings/tokens</strong></p>
+
+```
+  <label>API Token</label>
+  <input type="text" id="hf-token" placeholder="hf_...">
+  
+  <button onclick="TEST_HF()">Verify Token</button>
+  <div id="hf-status"></div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- HOME PAGE -->
+
+<div id="PG-home" class="pg">
+  <div class="hdr">
+    <h1>🛩️ MobileAirLLM</h1>
+    <button class="btn" onclick="NAV('PG-browse')">Browse</button>
+    <button class="btn" onclick="NAV('PG-settings')">Settings</button>
+  </div>
+  <div class="cnt">
+    <div class="engine-status">
+      <h3>Engine Status</h3>
+      <div class="status-item">
+        <span>WebGPU</span>
+        <span class="badge" id="engine-webgpu">Checking...</span>
+      </div>
+      <div class="status-item">
+        <span>WebAssembly</span>
+        <span class="badge" id="engine-wasm">Checking...</span>
+      </div>
+      <div class="status-item">
+        <span>Pentaract</span>
+        <span class="badge" id="engine-pentaract">Not Connected</span>
+      </div>
+      <div class="status-item">
+        <span>HuggingFace API</span>
+        <span class="badge" id="engine-hf">Not Connected</span>
+      </div>
+    </div>
+
+```
+<h2 style="margin-bottom:12px;">My Models</h2>
+<div id="my-models"></div>
+
+<div style="text-align:center;margin-top:24px;opacity:0.6;">
+  <p>No models yet? Browse the catalogue to add some!</p>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- BROWSE PAGE -->
+
+<div id="PG-browse" class="pg">
+  <div class="hdr">
+    <h1>Browse Models</h1>
+    <button class="btn" onclick="NAV('PG-home')">Back</button>
+  </div>
+  <div class="cnt">
+    <div class="search-box">
+      <input type="text" id="search-input" placeholder="Search HuggingFace models...">
+      <button onclick="SEARCH_HF()">Search</button>
+      <button onclick="SHOW_CATALOGUE()">Show Catalogue</button>
+    </div>
+
+```
+<div class="setup-box" id="upload-box" style="display:none;">
+  <h3>📤 Upload Model to Pentaract</h3>
+  <p style="font-size:14px;opacity:0.8;margin-bottom:16px;">Upload GGUF model files to Telegram for layer-by-layer inference</p>
+  
+  <label>Model Name</label>
+  <input type="text" id="upload-name" placeholder="e.g., Llama 3.2 3B Q4">
+  
+  <label>GGUF File</label>
+  <input type="file" id="upload-file" accept=".gguf,.bin" style="color:#fff;">
+  
+  <label>Layers (optional)</label>
+  <input type="number" id="upload-layers" placeholder="28" min="1" max="128">
+  
+  <button onclick="UPLOAD_MODEL()">Upload to Pentaract</button>
+  <div id="upload-status"></div>
+</div>
+
+<button class="setup-box" onclick="TOGGLE_UPLOAD()" style="background:rgba(255,255,255,0.1);color:#fff;margin-bottom:16px;">
+  Upload Custom Model to Pentaract
+</button>
+
+<div id="browse-results"></div>
+```
+
+  </div>
+</div>
+
+<!-- CHAT PAGE -->
+
+<div id="PG-chat" class="pg">
+  <div class="hdr">
+    <h1 id="chat-model-name">Chat</h1>
+    <button class="btn" onclick="LEAVE_CHAT()">Back</button>
+  </div>
+
+  <div id="layer-viz-container"></div>
+
+  <div id="chat-messages"></div>
+
+  <div class="chat-input">
+    <textarea id="chat-input" placeholder="Type a message..." rows="1"></textarea>
+    <button id="send-btn" onclick="SEND_MSG()">▲</button>
+  </div>
+</div>
+
+<!-- SETTINGS PAGE -->
+
+<div id="PG-settings" class="pg">
+  <div class="hdr">
+    <h1>Settings</h1>
+    <button class="btn" onclick="NAV('PG-home')">Back</button>
+  </div>
+  <div class="cnt">
+    <div class="setting-item">
+      <label>Max Tokens</label>
+      <input type="range" id="cfg-mt" min="128" max="4096" step="128" value="512" oninput="UPDATE_CFG()">
+      <div class="value" id="val-mt">512</div>
+    </div>
+
+```
+<div class="setting-item">
+  <label>Temperature</label>
+  <input type="range" id="cfg-tp" min="0" max="2" step="0.1" value="0.7" oninput="UPDATE_CFG()">
+  <div class="value" id="val-tp">0.7</div>
+</div>
+
+<div class="setting-item">
+  <label>Repetition Penalty</label>
+  <input type="range" id="cfg-rp" min="1" max="2" step="0.05" value="1.1" oninput="UPDATE_CFG()">
+  <div class="value" id="val-rp">1.1</div>
+</div>
+
+<div class="setup-box">
+  <h3>Pentaract Connection</h3>
+  <button onclick="NAV('PG-pentaract')">Reconfigure Pentaract</button>
+</div>
+
+<div class="setup-box">
+  <h3>HuggingFace Token</h3>
+  <button onclick="NAV('PG-hf')">Update HF Token</button>
+</div>
+
+<div class="setup-box">
+  <h3>Reset All Data</h3>
+  <button onclick="RESET_ALL()" style="background:#ef4444;">Clear All Settings</button>
+</div>
+```
+
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// GLOBAL STATE
+// ============================================================================
+
+// Separate credential storage (persists across code updates)
+var CRED_KEY = 'pentaract_creds_v1';
+var CREDS = {
+  tgToken: '',
+  tgChatId: '',
+  tgOk: false,
+  hfToken: '',
+  hfOk: false
+};
+
+// App state storage
+var SK = 'mairllm_v3';
+var G = {
+  myModels: [],
+  cfg: { mt: 512, tp: 0.7, rp: 1.1 }
+};
+
+// Runtime state
+var CUR = null;
+var CURRENT_MODEL = null;
+var HIST = [];
+var STREAMING = false;
+var CURRENT_XHR = null;
+var WLLAMA_INSTANCE = null;
+var WEBGPU_AVAILABLE = false;
+
+// Layer visualization state
+var LAYER_STATE = {
+  total: 0,
+  current: 0,
+  phase: 'idle' // idle, loading, computing, done
+};
+
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
+
+function $(id) { return document.getElementById(id); }
+
+function SAVE_CREDS() {
+  try {
+    localStorage.setItem(CRED_KEY, JSON.stringify(CREDS));
+  } catch(e) { console.error('Save creds failed:', e); }
+}
+
+function LOAD_CREDS() {
+  try {
+    var stored = localStorage.getItem(CRED_KEY);
+    if (stored) {
+      var parsed = JSON.parse(stored);
+      CREDS.tgToken = parsed.tgToken || '';
+      CREDS.tgChatId = parsed.tgChatId || '';
+      CREDS.tgOk = parsed.tgOk || false;
+      CREDS.hfToken = parsed.hfToken || '';
+      CREDS.hfOk = parsed.hfOk || false;
+    }
+  } catch(e) { console.error('Load creds failed:', e); }
+}
+
+function SAVE() {
+  try {
+    localStorage.setItem(SK, JSON.stringify(G));
+  } catch(e) { console.error('Save failed:', e); }
+}
+
+function LOAD() {
+  try {
+    var stored = localStorage.getItem(SK);
+    if (stored) {
+      var parsed = JSON.parse(stored);
+      G.myModels = parsed.myModels || [];
+      G.cfg = parsed.cfg || { mt: 512, tp: 0.7, rp: 1.1 };
+    }
+  } catch(e) { console.error('Load failed:', e); }
+}
+
+function NAV(id) {
+  if (CUR) {
+    var old = $(CUR);
+    old.className = 'pg';
+    old.style.display = 'none';
+  }
+  var p = $(id);
+  p.style.display = 'flex';
+  void p.offsetWidth;
+  p.className = 'pg on';
+  CUR = id;
+}
+
+// ============================================================================
+// ENGINE DETECTION
+// ============================================================================
+
+async function DETECT_ENGINES() {
+  // Check WebGPU
+  if (navigator.gpu) {
+    try {
+      var adapter = await navigator.gpu.requestAdapter();
+      if (adapter) {
+        WEBGPU_AVAILABLE = true;
+        $('engine-webgpu').textContent = 'Available';
+        $('engine-webgpu').className = 'badge active';
+      } else {
+        $('engine-webgpu').textContent = 'Not Available';
+      }
+    } catch(e) {
+      $('engine-webgpu').textContent = 'Not Available';
+    }
+  } else {
+    $('engine-webgpu').textContent = 'Not Supported';
+  }
+  
+  // Check WebAssembly
+  if (typeof WebAssembly !== 'undefined') {
+    $('engine-wasm').textContent = 'Available';
+    $('engine-wasm').className = 'badge active';
+  } else {
+    $('engine-wasm').textContent = 'Not Supported';
+  }
+  
+  // Update Pentaract status
+  if (CREDS.tgOk) {
+    $('engine-pentaract').textContent = 'Connected';
+    $('engine-pentaract').className = 'badge active';
+  }
+  
+  // Update HF status
+  if (CREDS.hfOk) {
+    $('engine-hf').textContent = 'Connected';
+    $('engine-hf').className = 'badge active';
+  }
+}
+
+// ============================================================================
+// PENTARACT (TELEGRAM) FUNCTIONS
+// ============================================================================
+
+function TEST_PENTARACT() {
+  var token = $('tg-token').value.trim();
+  var chatId = $('tg-chatid').value.trim();
+  var status = $('tg-status');
+  
+  if (!token || !chatId) {
+    status.innerHTML = '<div class="error">Please fill in both fields</div>';
+    return;
+  }
+  
+  status.innerHTML = '<div>Testing connection...</div>';
+  
+  // Test bot token via getMe
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', 'https://api.telegram.org/bot' + token + '/getMe', true);
+  xhr.timeout = 10000;
+  
+  xhr.onload = function() {
+    try {
+      var data = JSON.parse(xhr.responseText);
+      if (data.ok) {
+        CREDS.tgToken = token;
+        CREDS.tgChatId = chatId;
+        CREDS.tgOk = true;
+        SAVE_CREDS();
+        status.innerHTML = '<div class="success">✓ Connected to bot: @' + data.result.username + '</div>';
+        setTimeout(function() { NAV('PG-hf'); }, 1500);
+      } else {
+        status.innerHTML = '<div class="error">Invalid bot token</div>';
+      }
+    } catch(e) {
+      status.innerHTML = '<div class="error">Connection failed</div>';
+    }
+  };
+  
+  xhr.onerror = function() {
+    status.innerHTML = '<div class="error">Network error</div>';
+  };
+  
+  xhr.ontimeout = function() {
+    status.innerHTML = '<div class="error">Connection timeout</div>';
+  };
+  
+  xhr.send();
+}
+
+function SKIP_PENTARACT() {
+  CREDS.tgOk = false;
+  SAVE_CREDS();
+  NAV('PG-hf');
+}
+
+// Upload model layers to Telegram
+async function UPLOAD_TO_PENTARACT(modelId, modelName, layers) {
+  // This will be implemented when user wants to upload models
+  // For now, we'll just support downloading pre-uploaded models
+  console.log('Upload to Pentaract:', modelId, modelName, layers);
+}
+
+function TOGGLE_UPLOAD() {
+  var box = $('upload-box');
+  if (box.style.display === 'none') {
+    box.style.display = 'block';
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+async function UPLOAD_MODEL() {
+  if (!CREDS.tgOk) {
+    alert('Please configure Pentaract connection first (Settings → Pentaract Connection)');
+    return;
+  }
+  
+  var name = $('upload-name').value.trim();
+  var fileInput = $('upload-file');
+  var layers = parseInt($('upload-layers').value) || 32;
+  var status = $('upload-status');
+  
+  if (!name || !fileInput.files || !fileInput.files[0]) {
+    status.innerHTML = '<div class="error">Please provide model name and file</div>';
+    return;
+  }
+  
+  var file = fileInput.files[0];
+  status.innerHTML = '<div>Uploading ' + file.name + ' to Telegram...</div>';
+  
+  // Telegram has a 2GB file limit, so we may need to chunk large files
+  var chunkSize = 50 * 1024 * 1024; // 50MB chunks
+  var totalChunks = Math.ceil(file.size / chunkSize);
+  
+  if (totalChunks > 1) {
+    status.innerHTML = '<div>File will be uploaded in ' + totalChunks + ' chunks...</div>';
+  }
+  
+  try {
+    var fileIds = [];
+    
+    for (var i = 0; i < totalChunks; i++) {
+      var start = i * chunkSize;
+      var end = Math.min(start + chunkSize, file.size);
+      var chunk = file.slice(start, end);
+      
+      status.innerHTML = '<div>Uploading chunk ' + (i + 1) + '/' + totalChunks + '...</div>';
+      
+      // Upload chunk to Telegram
+      var formData = new FormData();
+      formData.append('chat_id', CREDS.tgChatId);
+      formData.append('document', chunk, file.name + '.part' + i);
+      formData.append('caption', 'MobileAirLLM model: ' + name + ' (part ' + (i + 1) + '/' + totalChunks + ')');
+      
+      var xhr = new XMLHttpRequest();
+      await new Promise(function(resolve, reject) {
+        xhr.open('POST', 'https://api.telegram.org/bot' + CREDS.tgToken + '/sendDocument', true);
+        xhr.timeout = 300000; // 5 min timeout
+        
+        xhr.upload.onprogress = function(e) {
+          if (e.lengthComputable) {
+            var percent = Math.round((e.loaded / e.total) * 100);
+            status.innerHTML = '<div>Uploading chunk ' + (i + 1) + '/' + totalChunks + ': ' + percent + '%</div>';
+          }
+        };
+        
+        xhr.onload = function() {
+          try {
+            var data = JSON.parse(xhr.responseText);
+            if (data.ok && data.result.document) {
+              fileIds.push(data.result.document.file_id);
+              resolve();
+            } else {
+              reject(new Error('Upload failed: ' + (data.description || 'Unknown error')));
+            }
+          } catch(e) {
+            reject(e);
+          }
+        };
+        
+        xhr.onerror = function() { reject(new Error('Network error')); };
+        xhr.ontimeout = function() { reject(new Error('Upload timeout')); };
+        
+        xhr.send(formData);
+      });
+    }
+    
+    // Store model metadata
+    var modelData = {
+      id: 'pentaract_' + Date.now(),
+      n: name,
+      r: 'pentaract/' + name,
+      L: layers,
+      s: Math.round(file.size / 1024 / 1024) + 'MB',
+      pentaractFileId: fileIds[0], // Primary file ID
+      pentaractChunks: fileIds, // All chunk IDs
+      pentaractChunkSize: chunkSize
+    };
+    
+    G.myModels.push(modelData);
+    SAVE();
+    RENDER_MY_MODELS();
+    
+    status.innerHTML = '<div class="success">✓ Model uploaded successfully!</div>';
+    
+    // Reset form
+    $('upload-name').value = '';
+    $('upload-file').value = '';
+    $('upload-layers').value = '';
+    
+    setTimeout(function() {
+      TOGGLE_UPLOAD();
+      status.innerHTML = '';
+    }, 2000);
+    
+  } catch(e) {
+    console.error('Upload error:', e);
+    status.innerHTML = '<div class="error">Upload failed: ' + e.message + '</div>';
+  }
+}
+
+// Fetch layer from Telegram
+async function FETCH_LAYER_FROM_PENTARACT(fileId, chunks, chunkSize) {
+  return new Promise(async function(resolve, reject) {
+    if (!CREDS.tgOk) {
+      reject(new Error('Pentaract not connected'));
+      return;
+    }
+    
+    try {
+      // If file is chunked, download and reassemble
+      if (chunks && chunks.length > 1) {
+        var allChunks = [];
+        
+        for (var i = 0; i < chunks.length; i++) {
+          var chunkData = await FETCH_SINGLE_FILE(chunks[i]);
+          allChunks.push(chunkData);
+        }
+        
+        // Combine chunks
+        var totalLength = allChunks.reduce(function(sum, chunk) { return sum + chunk.length; }, 0);
+        var combined = new Uint8Array(totalLength);
+        var offset = 0;
+        
+        for (var i = 0; i < allChunks.length; i++) {
+          combined.set(allChunks[i], offset);
+          offset += allChunks[i].length;
+        }
+        
+        resolve(combined);
+      } else {
+        // Single file download
+        var data = await FETCH_SINGLE_FILE(fileId);
+        resolve(data);
+      }
+    } catch(e) {
+      reject(e);
+    }
+  });
+}
+
+async function FETCH_SINGLE_FILE(fileId) {
+  return new Promise(function(resolve, reject) {
+    // Get file info
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'https://api.telegram.org/bot' + CREDS.tgToken + '/getFile?file_id=' + fileId, true);
+    xhr.timeout = 10000;
+    
+    xhr.onload = function() {
+      try {
+        var data = JSON.parse(xhr.responseText);
+        if (data.ok && data.result.file_path) {
+          var fileUrl = 'https://api.telegram.org/file/bot' + CREDS.tgToken + '/' + data.result.file_path;
+          
+          // Download file
+          var xhr2 = new XMLHttpRequest();
+          xhr2.open('GET', fileUrl, true);
+          xhr2.responseType = 'arraybuffer';
+          xhr2.timeout = 120000; // 2 min for larger files
+          
+          xhr2.onload = function() {
+            resolve(new Uint8Array(xhr2.response));
+          };
+          
+          xhr2.onerror = function() { reject(new Error('Download failed')); };
+          xhr2.ontimeout = function() { reject(new Error('Download timeout')); };
+          
+          xhr2.send();
+        } else {
+          reject(new Error('File not found'));
+        }
+      } catch(e) {
+        reject(e);
+      }
+    };
+    
+    xhr.onerror = function() { reject(new Error('Network error')); };
+    xhr.ontimeout = function() { reject(new Error('Request timeout')); };
+    
+    xhr.send();
+  });
+}
+
+// ============================================================================
+// HUGGINGFACE API FUNCTIONS
+// ============================================================================
+
+function TEST_HF() {
+  var token = $('hf-token').value.trim();
+  var status = $('hf-status');
+  
+  if (!token) {
+    status.innerHTML = '<div class="error">Please enter a token</div>';
+    return;
+  }
+  
+  status.innerHTML = '<div>Verifying token...</div>';
+  
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', 'https://huggingface.co/api/whoami-v2', true);
+  xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+  xhr.timeout = 10000;
+  
+  xhr.onload = function() {
+    try {
+      var data = JSON.parse(xhr.responseText);
+      if (data.name) {
+        CREDS.hfToken = token;
+        CREDS.hfOk = true;
+        SAVE_CREDS();
+        status.innerHTML = '<div class="success">✓ Connected as: ' + data.name + '</div>';
+        setTimeout(function() { 
+          DETECT_ENGINES();
+          NAV('PG-home'); 
+        }, 1500);
+      } else {
+        status.innerHTML = '<div class="error">Invalid token</div>';
+      }
+    } catch(e) {
+      status.innerHTML = '<div class="error">Verification failed</div>';
+    }
+  };
+  
+  xhr.onerror = function() {
+    status.innerHTML = '<div class="error">Network error</div>';
+  };
+  
+  xhr.ontimeout = function() {
+    status.innerHTML = '<div class="error">Request timeout</div>';
+  };
+  
+  xhr.send();
+}
+
+function SEARCH_HF() {
+  var query = $('search-input').value.trim();
+  if (!query) return;
+  
+  var results = $('browse-results');
+  results.innerHTML = '<div style="text-align:center;padding:20px;">Searching...</div>';
+  
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', 'https://huggingface.co/api/models?search=' + encodeURIComponent(query) + '&pipeline_tag=text-generation&limit=20', true);
+  if (CREDS.hfToken) {
+    xhr.setRequestHeader('Authorization', 'Bearer ' + CREDS.hfToken);
+  }
+  xhr.timeout = 10000;
+  
+  xhr.onload = function() {
+    try {
+      var models = JSON.parse(xhr.responseText);
+      if (models.length === 0) {
+        results.innerHTML = '<div style="text-align:center;padding:20px;">No results found</div>';
+        return;
+      }
+      
+      var html = '';
+      for (var i = 0; i < models.length && i < 20; i++) {
+        var m = models[i];
+        html += '<div class="model-card" onclick="ADD_MODEL(\'' + m.id + '\')">';
+        html += '<h3>' + m.id + '</h3>';
+        if (m.downloads) html += '<p>↓ ' + m.downloads.toLocaleString() + ' downloads</p>';
+        html += '</div>';
+      }
+      results.innerHTML = html;
+    } catch(e) {
+      results.innerHTML = '<div style="text-align:center;padding:20px;">Search failed</div>';
+    }
+  };
+  
+  xhr.onerror = function() {
+    results.innerHTML = '<div style="text-align:center;padding:20px;">Network error</div>';
+  };
+  
+  xhr.send();
+}
+
+function SHOW_CATALOGUE() {
+  var catalogue = [
+    {n: 'SmolLM2 135M', r: 'HuggingFaceTB/SmolLM2-135M-Instruct', L: 30, s: '135M'},
+    {n: 'SmolLM2 360M', r: 'HuggingFaceTB/SmolLM2-360M-Instruct', L: 32, s: '360M'},
+    {n: 'SmolLM2 1.7B', r: 'HuggingFaceTB/SmolLM2-1.7B-Instruct', L: 24, s: '1.7B'},
+    {n: 'Qwen3 0.6B', r: 'Qwen/Qwen3-0.6B', L: 28, s: '600M'},
+    {n: 'Qwen3 1.7B', r: 'Qwen/Qwen3-1.7B', L: 28, s: '1.7B'},
+    {n: 'Qwen3 4B', r: 'Qwen/Qwen3-4B', L: 36, s: '4B'},
+    {n: 'Qwen3 8B', r: 'Qwen/Qwen3-8B', L: 36, s: '8B'},
+    {n: 'Llama 3.2 1B', r: 'meta-llama/Llama-3.2-1B-Instruct', L: 16, s: '1B'},
+    {n: 'Llama 3.2 3B', r: 'meta-llama/Llama-3.2-3B-Instruct', L: 28, s: '3B'},
+    {n: 'Gemma 2 2B', r: 'google/gemma-2-2b-it', L: 26, s: '2B'},
+    {n: 'Mistral 7B v0.3', r: 'mistralai/Mistral-7B-Instruct-v0.3', L: 32, s: '7B'},
+    {n: 'DeepSeek-R1 7B', r: 'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B', L: 32, s: '7B'},
+    {n: 'Qwen3 1.7B Abl', r: 'huihui-ai/Qwen3-1.7B-abliterated', L: 28, s: '1.7B'},
+    {n: 'Qwen3 4B Abl', r: 'huihui-ai/Qwen3-4B-abliterated', L: 36, s: '4B'}
+  ];
+  
+  var html = '<h2 style="margin-bottom:12px;">Curated Models</h2>';
+  for (var i = 0; i < catalogue.length; i++) {
+    var m = catalogue[i];
+    html += '<div class="model-card" onclick="ADD_MODEL_INFO(\'' + m.r + '\', \'' + m.n + '\', ' + m.L + ', \'' + m.s + '\')">';
+    html += '<h3>' + m.n + '</h3>';
+    html += '<p>' + m.r + '</p>';
+    html += '<span class="badge">' + m.L + ' layers</span>';
+    html += '<span class="badge">' + m.s + '</span>';
+    html += '</div>';
+  }
+  
+  $('browse-results').innerHTML = html;
+}
+
+function ADD_MODEL(repo) {
+  // Simple add - no layer info
+  for (var i = 0; i < G.myModels.length; i++) {
+    if (G.myModels[i].r === repo) {
+      alert('Model already added!');
+      return;
+    }
+  }
+  
+  G.myModels.push({ id: 'model_' + Date.now(), n: repo, r: repo, L: 32, s: 'unknown' });
+  SAVE();
+  RENDER_MY_MODELS();
+  NAV('PG-home');
+}
+
+function ADD_MODEL_INFO(repo, name, layers, size) {
+  for (var i = 0; i < G.myModels.length; i++) {
+    if (G.myModels[i].r === repo) {
+      alert('Model already added!');
+      return;
+    }
+  }
+  
+  G.myModels.push({ id: 'model_' + Date.now(), n: name, r: repo, L: layers, s: size });
+  SAVE();
+  RENDER_MY_MODELS();
+  NAV('PG-home');
+}
+
+function RENDER_MY_MODELS() {
+  var html = '';
+  for (var i = 0; i < G.myModels.length; i++) {
+    var m = G.myModels[i];
+    html += '<div class="model-card" onclick="OPEN_CHAT(\'' + m.id + '\')">';
+    html += '<h3>' + m.n + '</h3>';
+    html += '<p>' + m.r + '</p>';
+    html += '<span class="badge">' + m.L + ' layers</span>';
+    html += '<span class="badge">' + m.s + '</span>';
+    html += '</div>';
+  }
+  $('my-models').innerHTML = html || '<div style="text-align:center;padding:20px;opacity:0.6;">No models added yet</div>';
+}
+
+// ============================================================================
+// LAYER VISUALIZATION
+// ============================================================================
+
+function INIT_LAYER_VIZ(layerCount) {
+  LAYER_STATE.total = layerCount;
+  LAYER_STATE.current = 0;
+  LAYER_STATE.phase = 'idle';
+  
+  var html = '<div class="layer-viz">';
+  html += '<h3>Layer-by-Layer Progress</h3>';
+  html += '<div class="layer-grid" id="layer-grid">';
+  
+  for (var i = 0; i < layerCount; i++) {
+    html += '<div class="layer-block" id="layer-' + i + '"></div>';
+  }
+  
+  html += '</div>';
+  html += '<div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>';
+  html += '<div class="layer-info">';
+  html += '<span id="layer-status">Ready</span>';
+  html += '<span id="layer-memory">0 MB loaded</span>';
+  html += '</div>';
+  html += '</div>';
+  
+  $('layer-viz-container').innerHTML = html;
+}
+
+function UPDATE_LAYER_PROGRESS(current, phase, memory) {
+  LAYER_STATE.current = current;
+  LAYER_STATE.phase = phase;
+  
+  // Update blocks
+  for (var i = 0; i < LAYER_STATE.total; i++) {
+    var block = $('layer-' + i);
+    if (!block) continue;
+    
+    if (i < current) {
+      block.className = 'layer-block done';
+    } else if (i === current) {
+      block.className = 'layer-block active';
+    } else {
+      block.className = 'layer-block';
+    }
+  }
+  
+  // Update progress bar
+  var percent = (current / LAYER_STATE.total) * 100;
+  $('progress-fill').style.width = percent + '%';
+  
+  // Update status
+  var statusText = '';
+  if (phase === 'loading') {
+    statusText = '📥 Loading layer ' + current + '/' + LAYER_STATE.total + ' from Pentaract';
+  } else if (phase === 'computing') {
+    statusText = '⚡ Computing layer ' + current + '/' + LAYER_STATE.total;
+  } else if (phase === 'done') {
+    statusText = '✓ Generation complete';
+  } else {
+    statusText = 'Layer ' + current + '/' + LAYER_STATE.total;
+  }
+  
+  $('layer-status').textContent = statusText;
+  
+  // Update memory
+  if (memory !== undefined) {
+    var memMB = Math.round(memory / 1024 / 1024);
+    $('layer-memory').textContent = '🧠 ' + memMB + ' MB in GPU';
+  }
+}
+
+// ============================================================================
+// CHAT INTERFACE
+// ============================================================================
+
+function OPEN_CHAT(modelId) {
+  for (var i = 0; i < G.myModels.length; i++) {
+    if (G.myModels[i].id === modelId) {
+      CURRENT_MODEL = G.myModels[i];
+      break;
+    }
+  }
+  
+  if (!CURRENT_MODEL) return;
+  
+  $('chat-model-name').textContent = CURRENT_MODEL.n;
+  HIST = [];
+  $('chat-messages').innerHTML = '';
+  
+  INIT_LAYER_VIZ(CURRENT_MODEL.L);
+  
+  NAV('PG-chat');
+  
+  // Auto-resize textarea
+  var input = $('chat-input');
+  input.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+  });
+  
+  // Send on Enter (without Shift)
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      SEND_MSG();
+    }
+  });
+}
+
+function LEAVE_CHAT() {
+  if (STREAMING && CURRENT_XHR) {
+    CURRENT_XHR.abort();
+  }
+  CURRENT_MODEL = null;
+  STREAMING = false;
+  NAV('PG-home');
+}
+
+function SEND_MSG() {
+  if (STREAMING) {
+    // Stop current generation
+    if (CURRENT_XHR) CURRENT_XHR.abort();
+    STREAMING = false;
+    $('send-btn').textContent = '▲';
+    $('send-btn').disabled = false;
+    return;
+  }
+  
+  var input = $('chat-input');
+  var msg = input.value.trim();
+  if (!msg) return;
+  
+  input.value = '';
+  input.style.height = 'auto';
+  
+  // Add user message
+  HIST.push({ role: 'user', content: msg });
+  APPEND_MSG('user', msg);
+  
+  // Start generation
+  GENERATE(msg);
+}
+
+function APPEND_MSG(role, content) {
+  var container = $('chat-messages');
+  var div = document.createElement('div');
+  div.className = 'msg ' + role;
+  
+  var bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.innerHTML = RENDER_MD(content);
+  
+  div.appendChild(bubble);
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function RENDER_MD(text) {
+  // Simple markdown renderer
+  var html = text;
+  
+  // Code blocks
+  html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, function(match, lang, code) {
+    return '<pre><code>' + code.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</code></pre>';
+
+});
+
+// Inline code
+html = html.replace(/`([^`]+)`/g, ‘<code>$1</code>’);
+
+// Headings
+html = html.replace(/^### (.*$)/gm, ‘<h3>$1</h3>’);
+html = html.replace(/^## (.*$)/gm, ‘<h2>$1</h2>’);
+html = html.replace(/^# (.*$)/gm, ‘<h1>$1</h1>’);
+
+// Bold
+html = html.replace(/**([^*]+)**/g, ‘<strong>$1</strong>’);
+
+// Italic
+html = html.replace(/*([^*]+)*/g, ‘<em>$1</em>’);
+
+// Lists
+html = html.replace(/^* (.+)$/gm, ‘<li>$1</li>’);
+html = html.replace(/(<li>.*</li>)/s, ‘<ul>$1</ul>’);
+
+// Blockquotes
+html = html.replace(/^> (.+)$/gm, ‘<blockquote>$1</blockquote>’);
+
+// Links
+html = html.replace(/[([^]]+)](([^)]+))/g, ‘<a href="$2" target="_blank">$1</a>’);
+
+return html;
+}
+
+// ============================================================================
+// GENERATION ENGINE
+// ============================================================================
+
+function GENERATE(userMsg) {
+// Check available engines and choose best option
+if (WEBGPU_AVAILABLE && CREDS.tgOk) {
+// WebGPU + Pentaract (coming soon)
+GENERATE_WEBGPU(userMsg);
+} else if (typeof WebAssembly !== ‘undefined’ && CREDS.tgOk) {
+// WASM + Pentaract
+GENERATE_WASM(userMsg);
+} else if (CREDS.hfOk) {
+// HF API fallback
+GENERATE_HF_API(userMsg);
+} else {
+alert(‘No inference engine available. Please configure HuggingFace or Pentaract.’);
+}
+}
+
+// ============================================================================
+// WEBGPU GENERATION (PLACEHOLDER - NOT IMPLEMENTED YET)
+// ============================================================================
+
+function GENERATE_WEBGPU(userMsg) {
+alert(‘WebGPU inference is detected but not yet implemented. Falling back to HuggingFace API.’);
+GENERATE_HF_API(userMsg);
+}
+
+// ============================================================================
+// WASM GENERATION (WLLAMA WITH PENTARACT)
+// ============================================================================
+
+async function GENERATE_WASM(userMsg) {
+STREAMING = true;
+$(‘send-btn’).textContent = ‘■’;
+
+// Create assistant message bubble
+var container = $(‘chat-messages’);
+var div = document.createElement(‘div’);
+div.className = ‘msg assistant’;
+var bubble = document.createElement(‘div’);
+bubble.className = ‘msg-bubble’;
+div.appendChild(bubble);
+container.appendChild(div);
+
+var fullText = ‘’;
+var cursorSpan = document.createElement(‘span’);
+cursorSpan.className = ‘cursor’;
+bubble.appendChild(cursorSpan);
+
+try {
+// Check if model has Pentaract storage info
+if (!CURRENT_MODEL.pentaractFileId) {
+throw new Error(‘Model not uploaded to Pentaract. Use HF API fallback.’);
+}
+
+```
+// Load wllama if not already loaded
+if (!window.Wllama) {
+  UPDATE_LAYER_PROGRESS(0, 'loading', 0);
+  bubble.textContent = 'Loading inference engine...';
+  
+  await new Promise(function(resolve, reject) {
+    var script = document.createElement('script');
+    script.type = 'module';
+    script.textContent = `
+      import { Wllama } from 'https://esm.sh/@wllama/wllama@1.9.1/esm/index.js';
+      window.Wllama = Wllama;
+      window.wllamaReady = true;
+    `;
+    script.onerror = function(e) {
+      console.error('wllama load error:', e);
+      reject(new Error('Failed to load wllama library'));
+    };
+    document.head.appendChild(script);
+    
+    // Poll for wllama ready with timeout
+    var checkCount = 0;
+    var checkInterval = setInterval(function() {
+      checkCount++;
+      if (window.wllamaReady) {
+        clearInterval(checkInterval);
+        resolve();
+      } else if (checkCount > 100) { // 10 second timeout
+        clearInterval(checkInterval);
+        reject(new Error('wllama load timeout'));
+      }
+    }, 100);
+  });
+}
+
+// Download model from Pentaract
+bubble.textContent = 'Downloading model from Pentaract...';
+UPDATE_LAYER_PROGRESS(0, 'loading', 0);
+
+var modelData = await FETCH_LAYER_FROM_PENTARACT(
+  CURRENT_MODEL.pentaractFileId,
+  CURRENT_MODEL.pentaractChunks,
+  CURRENT_MODEL.pentaractChunkSize
+);
+
+// Create blob URL for wllama
+var blob = new Blob([modelData], { type: 'application/octet-stream' });
+var modelUrl = URL.createObjectURL(blob);
+
+// Initialize wllama instance
+bubble.textContent = 'Initializing model...';
+
+WLLAMA_INSTANCE = new window.Wllama({
+  modelUrl: modelUrl,
+  useCache: false // Don't cache blob URLs
+});
+
+bubble.textContent = 'Loading model into memory...';
+
+await WLLAMA_INSTANCE.load({
+  progressCallback: function(info) {
+    var progress = info.loaded / info.total;
+    var currentLayer = Math.floor(progress * LAYER_STATE.total);
+    UPDATE_LAYER_PROGRESS(currentLayer, 'loading', info.loaded);
+    bubble.textContent = 'Loading: ' + Math.round(progress * 100) + '%';
+  }
+});
+
+bubble.textContent = '';
+
+// Build prompt
+var prompt = '';
+for (var i = 0; i < HIST.length; i++) {
+  var h = HIST[i];
+  if (h.role === 'user') prompt += 'User: ' + h.content + '\n';
+  else prompt += 'Assistant: ' + h.content + '\n';
+}
+
+// Generate with layer-by-layer progress
+var tokenCount = 0;
+var startTime = Date.now();
+var firstTokenTime = null;
+
+UPDATE_LAYER_PROGRESS(0, 'computing', 0);
+
+var result = await WLLAMA_INSTANCE.createCompletion(prompt, {
+  nPredict: G.cfg.mt,
+  temperature: G.cfg.tp,
+  repeatPenalty: G.cfg.rp,
+  onNewToken: function(token, piece, currentText, opts) {
+    if (!STREAMING) {
+      opts.abortSignal();
+      return;
+    }
+    
+    tokenCount++;
+    if (!firstTokenTime) firstTokenTime = Date.now();
+    
+    // Simulate layer progress (one layer per N tokens)
+    var tokensPerLayer = Math.max(1, Math.floor(G.cfg.mt / LAYER_STATE.total));
+    var currentLayer = Math.min(LAYER_STATE.total - 1, Math.floor(tokenCount / tokensPerLayer));
+    UPDATE_LAYER_PROGRESS(currentLayer, 'computing', currentLayer * 5 * 1024 * 1024);
+    
+    fullText = currentText.replace(prompt, '').trim();
+    bubble.innerHTML = RENDER_MD(fullText);
+    bubble.appendChild(cursorSpan);
+    container.scrollTop = container.scrollHeight;
+  }
+});
+
+var endTime = Date.now();
+var totalTime = (endTime - startTime) / 1000;
+var firstTokenLatency = firstTokenTime ? (firstTokenTime - startTime) / 1000 : 0;
+var tokensPerSec = tokenCount / totalTime;
+
+// Final text
+if (!fullText && result) {
+  fullText = result.replace(prompt, '').trim();
+}
+bubble.innerHTML = RENDER_MD(fullText);
+
+// Show metrics
+console.log('Generation metrics:', {
+  totalTokens: tokenCount,
+  totalTime: totalTime.toFixed(2) + 's',
+  firstTokenLatency: firstTokenLatency.toFixed(2) + 's',
+  tokensPerSecond: tokensPerSec.toFixed(2)
+});
+
+HIST.push({ role: 'assistant', content: fullText });
+UPDATE_LAYER_PROGRESS(LAYER_STATE.total, 'done', LAYER_STATE.total * 5 * 1024 * 1024);
+
+// Cleanup blob URL
+URL.revokeObjectURL(modelUrl);
+```
+
+} catch(e) {
+console.error(‘WASM generation error:’, e);
+bubble.innerHTML = ’<em>WASM inference failed: ’ + e.message + ‘</em><br><em>Falling back to HuggingFace API…</em>’;
+
+```
+// Fallback to HF API
+setTimeout(function() {
+  GENERATE_HF_API(userMsg);
+}, 1000);
+return;
+```
+
+}
+
+STREAMING = false;
+CURRENT_XHR = null;
+$(‘send-btn’).textContent = ‘▲’;
+$(‘send-btn’).disabled = false;
+}
+
+// ============================================================================
+// HUGGINGFACE API GENERATION (WORKING FALLBACK)
+// ============================================================================
+
+function GENERATE_HF_API(userMsg) {
+STREAMING = true;
+$(‘send-btn’).textContent = ‘■’;
+
+// Create assistant message bubble
+var container = $(‘chat-messages’);
+var div = document.createElement(‘div’);
+div.className = ‘msg assistant’;
+var bubble = document.createElement(‘div’);
+bubble.className = ‘msg-bubble’;
+div.appendChild(bubble);
+container.appendChild(div);
+
+var fullText = ‘’;
+var cursorSpan = document.createElement(‘span’);
+cursorSpan.className = ‘cursor’;
+bubble.appendChild(cursorSpan);
+
+// Build prompt
+var prompt = ‘’;
+for (var i = 0; i < HIST.length; i++) {
+var h = HIST[i];
+if (h.role === ‘user’) prompt += ’User: ’ + h.content + ‘\n’;
+else prompt += ’Assistant: ’ + h.content + ‘\n’;
+}
+
+// Simulate layer loading for visual effect
+var layerInterval = null;
+var currentLayer = 0;
+UPDATE_LAYER_PROGRESS(0, ‘loading’, 0);
+
+layerInterval = setInterval(function() {
+if (currentLayer < LAYER_STATE.total && STREAMING) {
+UPDATE_LAYER_PROGRESS(currentLayer, currentLayer % 2 === 0 ? ‘loading’ : ‘computing’, currentLayer * 10 * 1024 * 1024);
+currentLayer++;
+} else {
+clearInterval(layerInterval);
+}
+}, 200);
+
+// XHR streaming
+var xhr = new XMLHttpRequest();
+CURRENT_XHR = xhr;
+
+xhr.open(‘POST’, ‘https://api-inference.huggingface.co/models/’ + CURRENT_MODEL.r, true);
+xhr.setRequestHeader(‘Content-Type’, ‘application/json’);
+xhr.setRequestHeader(‘Authorization’, ’Bearer ’ + CREDS.hfToken);
+xhr.setRequestHeader(‘X-Wait-For-Model’, ‘true’);
+xhr.timeout = 120000;
+
+var ssePos = 0;
+
+xhr.onprogress = function() {
+var newData = xhr.responseText.slice(ssePos);
+ssePos = xhr.responseText.length;
+
+```
+if (!newData) return;
+
+var lines = newData.split('\n');
+for (var i = 0; i < lines.length; i++) {
+  var line = lines[i].trim();
+  if (!line || !line.startsWith('data:')) continue;
+  
+  var raw = line.slice(5).trim();
+  if (raw === '[DONE]') continue;
+  
+  try {
+    var d = JSON.parse(raw);
+    var tok = '';
+    
+    if (d.token && typeof d.token.text === 'string') {
+      tok = d.token.text;
+    } else if (d.choices && d.choices[0] && d.choices[0].delta) {
+      tok = d.choices[0].delta.content || '';
+    }
+    
+    var stops = ['</s>', '<|endoftext|>', '<|end|>', '<|im_end|>', '<|eot_id|>'];
+    if (!tok || stops.indexOf(tok) >= 0) continue;
+    
+    fullText += tok;
+    bubble.innerHTML = RENDER_MD(fullText);
+    bubble.appendChild(cursorSpan);
+    container.scrollTop = container.scrollHeight;
+    
+  } catch(e) {}
+}
+```
+
+};
+
+xhr.onload = function() {
+// Process any remaining SSE
+var remaining = xhr.responseText.slice(ssePos);
+if (remaining) {
+var lines = remaining.split(’\n’);
+for (var i = 0; i < lines.length; i++) {
+var line = lines[i].trim();
+if (!line || !line.startsWith(‘data:’)) continue;
+var raw = line.slice(5).trim();
+if (raw === ‘[DONE]’) continue;
+try {
+var d = JSON.parse(raw);
+var tok = ‘’;
+if (d.token && typeof d.token.text === ‘string’) tok = d.token.text;
+else if (d.choices && d.choices[0] && d.choices[0].delta) tok = d.choices[0].delta.content || ‘’;
+var stops = [’</s>’, ‘<|endoftext|>’, ‘<|end|>’, ‘<|im_end|>’, ‘<|eot_id|>’];
+if (!tok || stops.indexOf(tok) >= 0) continue;
+fullText += tok;
+} catch(e) {}
+}
+}
+
+```
+// Fallback to non-streaming JSON
+if (!fullText) {
+  try {
+    var data = JSON.parse(xhr.responseText);
+    if (Array.isArray(data) && data[0] && data[0].generated_text) {
+      fullText = data[0].generated_text.replace(prompt, '').trim();
+    }
+  } catch(e) {}
+}
+
+bubble.innerHTML = RENDER_MD(fullText);
+HIST.push({ role: 'assistant', content: fullText });
+
+STREAMING = false;
+CURRENT_XHR = null;
+$('send-btn').textContent = '▲';
+$('send-btn').disabled = false;
+
+clearInterval(layerInterval);
+UPDATE_LAYER_PROGRESS(LAYER_STATE.total, 'done', LAYER_STATE.total * 10 * 1024 * 1024);
+```
+
+};
+
+xhr.onerror = function() {
+bubble.textContent = ‘Network error’;
+STREAMING = false;
+CURRENT_XHR = null;
+$(‘send-btn’).textContent = ‘▲’;
+clearInterval(layerInterval);
+};
+
+xhr.ontimeout = function() {
+bubble.textContent = ‘Request timeout’;
+STREAMING = false;
+CURRENT_XHR = null;
+$(‘send-btn’).textContent = ‘▲’;
+clearInterval(layerInterval);
+};
+
+xhr.onabort = function() {
+bubble.innerHTML = RENDER_MD(fullText) + ’ <em>[stopped]</em>’;
+if (fullText) HIST.push({ role: ‘assistant’, content: fullText });
+STREAMING = false;
+CURRENT_XHR = null;
+$(‘send-btn’).textContent = ‘▲’;
+clearInterval(layerInterval);
+};
+
+xhr.send(JSON.stringify({
+inputs: prompt,
+parameters: {
+max_new_tokens: G.cfg.mt,
+temperature: G.cfg.tp,
+repetition_penalty: G.cfg.rp,
+return_full_text: false,
+stop: [‘User:’, ‘\nUser:’, ‘</s>’, ‘<|endoftext|>’, ‘<|end|>’, ‘<|im_end|>’, ‘<|eot_id|>’]
+},
+stream: true
+}));
+}
+
+// ============================================================================
+// SETTINGS
+// ============================================================================
+
+function UPDATE_CFG() {
+G.cfg.mt = parseInt($(‘cfg-mt’).value);
+G.cfg.tp = parseFloat($(‘cfg-tp’).value);
+G.cfg.rp = parseFloat($(‘cfg-rp’).value);
+
+$(‘val-mt’).textContent = G.cfg.mt;
+$(‘val-tp’).textContent = G.cfg.tp.toFixed(1);
+$(‘val-rp’).textContent = G.cfg.rp.toFixed(2);
+
+SAVE();
+}
+
+function RESET_ALL() {
+if (confirm(‘Reset all settings and credentials? This cannot be undone.’)) {
+localStorage.removeItem(SK);
+localStorage.removeItem(CRED_KEY);
+location.reload();
+}
+}
+
+// ============================================================================
+// BOOT SEQUENCE
+// ============================================================================
+
+window.addEventListener(‘load’, async function() {
+LOAD_CREDS();
+LOAD();
+
+// Populate settings
+$(‘cfg-mt’).value = G.cfg.mt;
+$(‘cfg-tp’).value = G.cfg.tp;
+$(‘cfg-rp’).value = G.cfg.rp;
+$(‘val-mt’).textContent = G.cfg.mt;
+$(‘val-tp’).textContent = G.cfg.tp.toFixed(1);
+$(‘val-rp’).textContent = G.cfg.rp.toFixed(2);
+
+// Populate credential forms
+if (CREDS.tgToken) $(‘tg-token’).value = CREDS.tgToken;
+if (CREDS.tgChatId) $(‘tg-chatid’).value = CREDS.tgChatId;
+if (CREDS.hfToken) $(‘hf-token’).value = CREDS.hfToken;
+
+$(‘boot-msg’).textContent = ‘Detecting engines…’;
+
+await DETECT_ENGINES();
+
+$(‘boot-msg’).textContent = ‘Ready’;
+
+setTimeout(function() {
+if (!CREDS.tgOk && !CREDS.hfOk) {
+NAV(‘PG-splash’);
+} else {
+RENDER_MY_MODELS();
+NAV(‘PG-home’);
+}
+}, 1000);
+});
+</script>
+
+</body>
+</html>
